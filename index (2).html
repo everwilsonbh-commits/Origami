@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Origami y pensamiento geométrico: 6 sólidos</title>
+<meta name="claude:search" content="Recurso didáctico interactivo en 3D para clase de matemática: seis redes de papel (cubo, prisma triangular, prisma rectangular, prisma hexagonal, pirámide cuadrangular y tetraedro) se doblan paso a paso como origami hasta formar el sólido, que luego gira. Cada cara tiene un color distinto y, al quedar armado, el sólido muestra sus propiedades: caras, vértices, aristas, ángulos, fórmula de Euler, área y volumen.">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f2;--ink:#1d2433;--mut:#5a6475;--card:#fff;--line:#d8dde5;--acc:#1e5bb8;--ok:#0f8a5f;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a24;--ink:#e8edf5;--mut:#9aa6b8;--card:#1c2431;--line:#2e3a4d;--acc:#6ea3f0;--ok:#4fc99a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141a24;--ink:#e8edf5;--mut:#9aa6b8;--card:#1c2431;--line:#2e3a4d;--acc:#6ea3f0;--ok:#4fc99a;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif}
+header{max-width:1100px;margin:auto;padding:20px 16px 8px}h1{margin:0;font-size:clamp(1.5rem,4vw,2.3rem);font-weight:900}
+header p{margin:4px 0 0;color:var(--mut)}
+nav{max-width:1100px;margin:auto;padding:8px 16px;display:flex;gap:8px;overflow-x:auto}
+nav button,.ctl button{font:inherit;font-weight:700;border:2px solid var(--acc);background:transparent;color:var(--acc);border-radius:10px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+nav button.on,.ctl .pri{background:var(--acc);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+main{max-width:1100px;margin:auto;padding:8px 16px 24px;display:grid;grid-template-columns:1.2fr 1fr;gap:20px}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+#stage{background:var(--card);border:1px solid var(--line);border-radius:16px;min-height:380px;position:relative;touch-action:none;cursor:grab}
+#stage canvas{display:block;width:100%;height:100%}
+#hint{position:absolute;bottom:8px;left:12px;font-size:.85rem;color:var(--mut)}
+h2{margin:0 0 8px;color:var(--acc);font-size:1.4rem}
+ol{padding-left:1.4em;margin:0 0 12px}li{margin:6px 0;color:var(--mut);line-height:1.4}li.cur{color:var(--ink);font-weight:700}li.done{color:var(--ok)}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.props{display:flex;gap:10px;flex-wrap:wrap}.props div{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
+.props b{display:block;font-size:1.5rem}.props span{color:var(--mut);font-size:.85rem}
+#euler{margin-top:10px;color:var(--ok);font-weight:700}
+#pp{margin-top:14px;border:2px solid var(--ok);border-radius:14px;padding:12px 16px;background:var(--card)}#pp h3{margin:0 0 6px;color:var(--ok)}#pp ul{margin:0;padding-left:1.2em}#pp li{color:var(--ink);font-weight:400}
+#pp:not([hidden]){animation:pop .5s ease}@keyframes pop{from{opacity:0;transform:translateY(8px)}}@media(prefers-reduced-motion:reduce){#pp{animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1>De la hoja plana al sólido</h1><p>El origami como estrategia didáctica para el desarrollo del pensamiento geométrico</p></header>
+<nav id="tabs"></nav>
+<main>
+<div id="stage"><div id="hint">Arrastra para girar la figura</div></div>
+<section>
+<h2 id="name"></h2>
+<ol id="steps"></ol>
+<div class="ctl"><button id="prev">Paso anterior</button><button id="next" class="pri">Siguiente paso</button><button id="reset">Desplegar</button></div>
+<div class="props"><div><b id="c"></b><span>caras</span></div><div><b id="v"></b><span>vértices</span></div><div><b id="a"></b><span>aristas</span></div></div>
+<div id="euler"></div>
+<div id="pp" hidden><h3>Propiedades del sólido armado</h3><ul id="ppl"></ul><p style="margin:8px 0 0;color:var(--mut)">En la figura: <b style="color:#e53935">aristas en rojo</b>, <b style="color:#c99700">vértices en amarillo</b> y una cara señalada.</p></div>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const PAL=[0xff8a80,0xffd54f,0x81c784,0x64b5f6,0xba68c8,0xffb74d,0x4dd0e1,0xf06292];let ci=0,faces=[],ov=null,runG=null;
+const Q=[
+["Tiene 6 caras cuadradas iguales.","Todas sus aristas miden lo mismo (a).","En cada vértice se unen 3 aristas.","Las caras forman ángulos de 90°; las opuestas son paralelas.","Área total: A = 6a²","Volumen: V = a³"],
+["Bases: 2 triángulos equiláteros iguales y paralelos.","Caras laterales: 3 rectángulos.","Las caras laterales forman ángulos de 60° entre sí.","En cada vértice se unen 3 aristas.","Área total: A = 2·Ab + 3·a·h","Volumen: V = Ab·h"],
+["Tiene 6 caras rectangulares.","Las caras opuestas son iguales y paralelas.","Todas las caras forman ángulos de 90°.","Sus medidas: largo a, ancho b y alto h.","Área total: A = 2(ab + ah + bh)","Volumen: V = a·b·h"],
+["Bases: 2 hexágonos regulares iguales y paralelos.","Caras laterales: 6 rectángulos.","Las caras laterales forman ángulos de 120° entre sí.","En cada vértice se unen 3 aristas.","Área total: A = 2·Ab + 6·a·h","Volumen: V = Ab·h"],
+["Base: un cuadrado.","Caras laterales: 4 triángulos que se unen en el ápice.","En el ápice concurren 4 aristas; en los vértices de la base, 3.","Su altura (h) va del ápice al centro de la base.","Área total: A = Ab + 4·(a·ap)/2","Volumen: V = Ab·h / 3"],
+["Tiene 4 caras: triángulos equiláteros iguales.","Es un poliedro regular (sólido platónico).","En cada vértice se unen 3 aristas.","Cualquier cara puede ser su base.","Área total: A = √3·a²","Volumen: V = a³·√2 / 12"],
+["Es un prisma cuadrangular: sus 2 bases son cuadrados.","Caras laterales: 4 rectángulos iguales.","Todas las caras forman ángulos de 90°.","Medidas: lado de la base a y altura h.","Área total: A = 2a² + 4·a·h","Volumen: V = a²·h"],
+["Es una pirámide hexagonal: su base es un hexágono regular.","Caras laterales: 6 triángulos isósceles que se unen en la punta.","En la punta concurren 6 aristas; en cada vértice de la base, 3.","Sus caras son más inclinadas: cada pliegue gira 108,43°.","Área total: A = Ab + 6·(a·ap)/2","Volumen: V = Ab·h / 3"]];
+const D=Math.PI/180,LAT=[0xd6e4f8,0x1e5bb8],BAS=[0xcff0e2,0x0f8a5f];
+function reg(n,s){const p=[[0,0]];let x=0,y=0,a=0;for(let i=1;i<n;i++){x+=s*Math.cos(a);y+=s*Math.sin(a);p.push([x,y]);a+=2*Math.PI/n}return p}
+function tri(s,th){return[[0,0],[s,0],[s/2,th||s*Math.sqrt(3)/2]]}
+function prism(ws,h,base,fl){const root={pts:[[0,0],[ws[0],0],[ws[0],h],[0,h]],col:LAT,kids:[]};let cur=root,e=1;
+for(let i=1;i<ws.length;i++){const c={pts:[[0,0],[h,0],[h,ws[i]],[0,ws[i]]],col:LAT,kids:[]};cur.kids.push({e,ang:Array.isArray(fl)?fl[i-1]:fl,st:2,n:c});cur=c;e=2}
+const mb=base.map(([u,v])=>[ws[0]-u,v]),top=[mb[1],mb[0],...mb.slice(2).reverse()];
+root.kids.push({e:0,ang:90,st:3,n:{pts:base,col:BAS,kids:[]}});root.kids.push({e:2,ang:90,st:4,n:{pts:top,col:BAS,kids:[]}});return root}
+function pyr(base,fl,th){return{pts:base,col:BAS,kids:base.map((_,i)=>({e:i,ang:fl,st:2,n:{pts:tri(base[1][0],th),col:LAT,kids:[]}}))}}
+const P=(n,f,t)=>["Partimos de la hoja plana: marcamos la red con "+n+" caras laterales y 2 bases.","Doblamos la tira por los pliegues hasta cerrar las caras laterales (cada pliegue gira "+f+"°).","Levantamos la base inferior a 90° y la encajamos.","Cerramos con la base superior: el papel ya encierra un volumen.","¡Obtenemos un "+t+"! Gíralo y cuenta caras, vértices y aristas."];
+const Y=(n,f,t)=>["Partimos de la hoja plana: una base y "+n+" triángulos iguales alrededor.","Levantamos los triángulos a la vez (cada pliegue gira "+f+"°) hasta que sus puntas se junten en el vértice.","¡Obtenemos un "+t+"! Gíralo y cuenta caras, vértices y aristas."];
+const F=[
+{n:"Cubo",net:prism([1.5,1.5,1.5,1.5],1.5,reg(4,1.5),90),s:P(4,90,"cubo"),p:[6,8,12]},
+{n:"Prisma triangular",net:prism([1.6,1.6,1.6],2,reg(3,1.6),120),s:P(3,120,"prisma triangular"),p:[5,6,9]},
+{n:"Prisma rectangular",net:prism([2,1.2,2,1.2],1.4,[[0,0],[2,0],[2,1.2],[0,1.2]],90),s:P(4,90,"prisma rectangular"),p:[6,8,12]},
+{n:"Prisma hexagonal",net:prism([1,1,1,1,1,1],1.8,reg(6,1),60),s:P(6,60,"prisma hexagonal"),p:[8,12,18]},
+{n:"Pirámide cuadrangular",net:pyr(reg(4,1.7),125.26),s:Y(4,"125,26","pirámide cuadrangular"),p:[5,5,8]},
+{n:"Tetraedro",net:pyr(tri(1.9),109.47),s:Y(3,"109,47","tetraedro"),p:[4,4,6]},
+{n:"🎁 Caja de regalo",net:prism([1.8,1.8,1.8,1.8],1.2,reg(4,1.8),90),s:P(4,90,"prisma cuadrangular: nuestra caja de regalo"),p:[6,8,12],pal:[0xe53935,0x2e7d32,0xe53935,0x2e7d32,0xffc400,0xffc400]},
+{n:"🎄 Árbol navideño",net:pyr(reg(6,1),108.43,2.74),s:Y(6,"108,43","pirámide hexagonal: nuestro árbol de Navidad"),p:[7,7,12],pal:[0x8d6e63,0x2e7d32,0x66bb6a,0x2e7d32,0x66bb6a,0x2e7d32,0x66bb6a]}];
+F.unshift(F.pop());Q.unshift(Q.pop());
+F.splice(1,0,{n:"🛷 Trineo navideño",net:prism([2,1,2.6,1.166],1.4,[[0,0],[2,0],[2.6,1],[0,1]],[90,90,120.96]),run:5,p:[6,8,12],pal:[0x8d1c1c,0xd32f2f,0xe53935,0xd32f2f,0xffc400,0xffc400],
+s:["Partimos de la hoja plana: la red tiene 4 caras laterales rectangulares y 2 bases con forma de trapecio.","Doblamos la tira: los pliegues giran 90°, 90° y 120,96°, porque los ángulos del trapecio son distintos.","Levantamos el primer trapecio a 90°: es un costado del trineo.","Cerramos con el otro trapecio: ya tenemos un prisma trapezoidal.","Encajamos los patines: dos prismas rectangulares largos debajo del cuerpo.","¡Trineo terminado! Es un sólido compuesto por 3 prismas. Gíralo y analiza el cuerpo."]});
+Q.splice(1,0,["El cuerpo es un prisma de base trapezoidal (trapecio rectángulo).","El trapecio tiene 2 lados paralelos y ángulos de 90°, 90°, 121° y 59°.","Caras laterales: 4 rectángulos de distinto tamaño.","Es un sólido compuesto: cuerpo + 2 patines (prismas rectangulares).","Área del trapecio: Ab = (B + b)·h / 2","Volumen del cuerpo: V = Ab · largo"]);
+const st=document.getElementById("stage"),ren=new THREE.WebGLRenderer({antialias:true,alpha:true});st.prepend(ren.domElement);
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,100);cam.position.set(0,6.5,8);cam.lookAt(0,0,0);
+sc.add(new THREE.AmbientLight(0xffffff,.75));const dl=new THREE.DirectionalLight(0xffffff,.5);dl.position.set(3,8,5);sc.add(dl);
+const spin=new THREE.Group(),flat=new THREE.Group();flat.rotation.x=-Math.PI/2;spin.add(flat);sc.add(spin);
+let hinges=[],step=1,fig=0,inner;
+function build(nd){const g=new THREE.Group(),sh=new THREE.Shape(nd.pts.map(p=>new THREE.Vector2(p[0],p[1]))),geo=new THREE.ShapeGeometry(sh);
+const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:(F[fig].pal||PAL)[ci++%(F[fig].pal||PAL).length],side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1}));g.add(m);faces.push({m,pts:nd.pts});
+g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x24324a})));
+nd.kids.forEach(k=>{const a=nd.pts[k.e],b=nd.pts[(k.e+1)%nd.pts.length],pv=new THREE.Group(),h=new THREE.Group();
+pv.position.set(b[0],b[1],0);pv.rotation.z=Math.atan2(a[1]-b[1],a[0]-b[0]);pv.add(h);h.add(build(k.n));g.add(pv);hinges.push({h,ang:k.ang*D,st:k.st})});return g}
+function lab(t,p){const c=document.createElement("canvas");c.width=256;c.height=80;const x=c.getContext("2d");x.fillStyle="rgba(255,255,255,.93)";x.fillRect(0,0,256,80);x.fillStyle="#1d2433";x.font="bold 42px Nunito,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(t,128,42);
+const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(1.1,.35,1);s.position.copy(p);s.renderOrder=9;return s}
+function mkOv(){sc.updateMatrixWorld(true);const g=new THREE.Group(),V=[],E=new Set(),el=[],ctr=new THREE.Vector3();
+faces.forEach(f=>{f.ids=f.pts.map(p=>{const v=new THREE.Vector3(p[0],p[1],0).applyMatrix4(f.m.matrixWorld);flat.worldToLocal(v);let i=V.findIndex(w=>w.distanceTo(v)<.06);if(i<0){i=V.length;V.push(v)}return i})});
+V.forEach(v=>ctr.add(v));ctr.divideScalar(V.length);
+faces.forEach(f=>f.ids.forEach((a,k)=>{const b=f.ids[(k+1)%f.ids.length],key=Math.min(a,b)+"-"+Math.max(a,b);if(!E.has(key)){E.add(key);el.push([V[a],V[b]])}}));
+const em=new THREE.MeshBasicMaterial({color:0xe53935}),vm=new THREE.MeshBasicMaterial({color:0xffc400});
+el.forEach(([a,b])=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,a.distanceTo(b),8),em);c.position.copy(a).add(b).multiplyScalar(.5);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());g.add(c)});
+V.forEach(v=>{const s=new THREE.Mesh(new THREE.SphereGeometry(.09,12,8),vm);s.position.copy(v);g.add(s)});
+const out=(p,d)=>p.clone().add(p.clone().sub(ctr).normalize().multiplyScalar(d));
+g.add(lab("Vértice",out(V[V.length-1],.6)));const[ea,eb]=el[Math.floor(el.length/2)];g.add(lab("Arista",out(ea.clone().add(eb).multiplyScalar(.5),.6)));
+const fc=new THREE.Vector3();faces[0].ids.forEach(i=>fc.add(V[i]));fc.divideScalar(faces[0].ids.length);g.add(lab("Cara",out(fc,.55)));return g}
+function load(i){fig=i;step=1;hinges=[];ci=0;faces=[];if(inner)flat.remove(inner);inner=build(F[i].net);flat.add(inner);runG=null;
+if(F[i].run){runG=new THREE.Group();const gm=new THREE.MeshLambertMaterial({color:0xffb300}),bx=(sx,sy,sz,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),gm);b.position.set(x,y,z);runG.add(b)};
+[0.25,1.15].forEach(y=>{bx(2.9,.12,.1,.75,y,-.25);bx(.08,.08,.22,.2,y,-.1);bx(.08,.08,.22,1.6,y,-.1);bx(.1,.12,.4,-.72,y,-.08)});runG.position.z=-1.5;runG.visible=false;inner.add(runG)}
+const bb=new THREE.Box3().setFromObject(inner),c=bb.getCenter(new THREE.Vector3());inner.position.set(-c.x,c.z,0);spin.rotation.set(0,0,0);
+document.querySelectorAll("nav button").forEach((b,j)=>b.classList.toggle("on",j==i));
+document.getElementById("name").textContent=F[i].n;const[c1,v,a]=F[i].p;
+document.getElementById("c").textContent=c1;document.getElementById("v").textContent=v;document.getElementById("a").textContent=a;
+document.getElementById("euler").textContent="Fórmula de Euler: C + V − A = "+c1+" + "+v+" − "+a+" = "+(c1+v-a);ui()}
+function ui(){const s=F[fig].s;if(step<s.length&&ov){flat.remove(ov);ov=null}document.getElementById("steps").innerHTML=s.map((t,j)=>"<li class='"+(j+1<step?"done":j+1==step?"cur":"")+"'>"+t+"</li>").join("");
+document.getElementById("ppl").innerHTML=Q[fig].map(t=>"<li>"+t+"</li>").join("");document.getElementById("pp").hidden=step<s.length;
+document.getElementById("next").disabled=step>=s.length;document.getElementById("prev").disabled=step<=1}
+F.forEach((f,i)=>{const b=document.createElement("button");b.textContent=f.n;b.onclick=()=>load(i);document.getElementById("tabs").append(b)});
+document.getElementById("next").onclick=()=>{if(step<F[fig].s.length){step++;ui()}};
+document.getElementById("prev").onclick=()=>{if(step>1){step--;ui()}};
+document.getElementById("reset").onclick=()=>{step=1;ui()};
+let drag=null;st.onpointerdown=e=>{drag=[e.clientX,e.clientY];st.setPointerCapture(e.pointerId)};
+st.onpointermove=e=>{if(!drag)return;spin.rotation.y+=(e.clientX-drag[0])*.01;spin.rotation.x=Math.max(-1,Math.min(1,spin.rotation.x+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY]};
+st.onpointerup=()=>drag=null;
+const rm=matchMedia("(prefers-reduced-motion: reduce)").matches,tmp=new THREE.Box3(),v3=new THREE.Vector3();
+function size(){const w=st.clientWidth,h=Math.max(380,Math.min(560,w*.8));st.style.height=h+"px";ren.setSize(w,h,false);ren.setPixelRatio(devicePixelRatio);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener("resize",size);size();load(0);
+(function loop(){requestAnimationFrame(loop);hinges.forEach(o=>{const t=step>=o.st?o.ang:0;o.h.rotation.x+=(t-o.h.rotation.x)*(rm?1:.06)});
+if(step==F[fig].s.length&&!drag&&!rm)spin.rotation.y+=.008;
+tmp.setFromObject(inner);tmp.getCenter(v3);spin.worldToLocal(v3);flat.position.x-=v3.x*.1;flat.position.z-=v3.z*.1;flat.position.y-=(v3.y)*.1;
+if(runG){const r=F[fig].run;runG.visible=step>=r;if(step<r)runG.position.z=-1.5;else runG.position.z+=(0-runG.position.z)*(rm?1:.08)}
+if(step==F[fig].s.length&&!ov&&hinges.every(o=>Math.abs(o.h.rotation.x-o.ang)<.003)){ov=mkOv();flat.add(ov)}
+ren.render(sc,cam)})();
+</script>
+</body>
+</html>
