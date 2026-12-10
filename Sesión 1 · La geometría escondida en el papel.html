@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<title>Sesión 1 · La geometría escondida en el papel</title>
+<meta name="claude:search" content="Sesión de aprendizaje interactiva de geometría: origami y poliedros, deducción de la fórmula de Euler (caras+vértices=aristas+2). Incluye diapositivas navegables con preguntas guía, un diagrama SVG de un cubo rotulado y una calculadora interactiva para comprobar la relación de Euler. Se parece a una presentación docente con barra inferior de navegación.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f4ee;--paper:#fff;--ink:#1d2433;--muted:#5b6475;--line:#d9d4c7;--acc:#1f5fbf;--acc2:#0e8a6a;--warn:#c2410c;--good:#147a3d;--ini:#c2410c;--des:#1f5fbf;--cie:#0e8a6a;--hl:#fff3c4;--code:#f1efe8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--paper:#1d222b;--ink:#e9edf4;--muted:#a3acbb;--line:#323a47;--acc:#6ea8ff;--acc2:#3ccf9f;--hl:#4a3f12;--code:#262c37;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171d;--paper:#1d222b;--ink:#e9edf4;--muted:#a3acbb;--line:#323a47;--acc:#6ea8ff;--acc2:#3ccf9f;--hl:#4a3f12;--code:#262c37}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Segoe UI,Roboto,Arial,sans-serif;font-size:clamp(16px,1.7vw,26px)}
+body{overflow:hidden}
+#deck{position:fixed;inset:0 0 54px 0}
+.slide{position:absolute;inset:0;display:none;padding:1.6em 2.4em 1em;overflow:auto}
+.slide.active{display:flex;flex-direction:column;gap:.4em;animation:f .25s ease}
+@keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.tag{display:inline-flex;font-size:.68em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--des);border-radius:99px;padding:.2em .9em;align-self:flex-start}
+.slide[data-m="inicio"] .tag{background:var(--ini)}.slide[data-m="cierre"] .tag{background:var(--cie)}.slide[data-m="portada"] .tag{background:var(--muted)}
+h1{font-size:1.7em;margin:.2em 0}h2{font-size:1.3em;margin:.2em 0}h3{font-size:1.05em;color:var(--acc);margin:.5em 0 .2em}
+p{margin:.3em 0}ul,ol{margin:.25em 0 .25em 1.2em}li{margin:.2em 0}
+.muted{color:var(--muted)}.small{font-size:.8em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1em;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:.7em 1em}
+.card.acc{border-left:5px solid var(--acc)}.card.warn{border-left:5px solid var(--warn)}.card.good{border-left:5px solid var(--good)}
+.formula{font-family:Cambria Math,Times New Roman,serif;font-size:1.3em;background:var(--code);border-radius:10px;padding:.2em .7em;display:inline-block}
+mark{background:var(--hl);color:inherit;border-radius:4px;padding:0 .2em}
+table.t{border-collapse:collapse;font-size:.85em;width:100%}
+table.t th,table.t td{border:1px solid var(--line);padding:.25em .5em;text-align:center}
+table.t th{background:var(--code)}
+input[type=number]{font:inherit;width:4em;padding:.15em .3em;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);text-align:center}
+.btn{font:inherit;font-size:.85em;border:1px solid var(--acc);color:var(--acc);background:transparent;border-radius:9px;padding:.3em .8em;cursor:pointer}
+.btn:hover{background:var(--acc);color:#fff}
+.ok{color:var(--good);font-weight:700}.no{color:var(--warn);font-weight:700}
+#bar{position:fixed;left:0;right:0;bottom:0;height:54px;display:flex;align-items:center;gap:.6em;padding:0 1em env(safe-area-inset-bottom,0);background:var(--paper);border-top:1px solid var(--line)}
+#bar button{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;height:36px;min-width:40px;cursor:pointer}
+#bar .ttl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:.85em}
+#prog{position:fixed;left:0;bottom:54px;height:4px;background:var(--acc);transition:width .25s}
+#menu{position:fixed;left:0;top:0;bottom:54px;width:min(340px,88vw);background:var(--paper);border-right:1px solid var(--line);overflow:auto;transform:translateX(-102%);transition:transform .2s;z-index:20;padding:1em}
+#menu.open{transform:none}#menu a{display:block;padding:.3em .5em;border-radius:6px;color:var(--ink);text-decoration:none;font-size:.9em}
+#menu a:hover,#menu a.cur{background:var(--code)}
+@media(max-width:760px){.slide{padding:1.1em 1em .8em}.grid2{grid-template-columns:1fr}h1{font-size:1.35em}}
+</style></head>
+<body>
+<div id="prog"></div>
+<div id="deck"></div>
+<div id="menu"></div>
+<div id="bar">
+  <button onclick="document.getElementById('menu').classList.toggle('open')">☰</button>
+  <button onclick="go(i-1)">‹</button>
+  <span class="ttl" id="ttl"></span>
+  <button onclick="go(i+1)">›</button>
+</div>
+<script>
+const slides = [
+{m:"portada",h:`<div class="tag">Portada</div><h1>Dobla, construye y descubre:<br>la geometría escondida en el papel</h1>
+<p class="muted">Sesión de aprendizaje N° 01 · Matemática · 3.º de secundaria (VI ciclo)</p>
+<div class="card acc" style="margin-top:.6em">
+<p><b>I.E.:</b> San Juan Apóstol &nbsp;·&nbsp; <b>Fecha:</b> 24 de setiembre de 2026</p>
+<p><b>Docente practicante:</b> Néstor Ángel Condori Quispe</p>
+<p><b>Propósito:</b> Descubrir regularidades geométricas al construir y explorar cuerpos mediante el origami, estableciendo relaciones entre sus elementos.</p>
+</div>`},
+
+{m:"portada",h:`<div class="tag">Propósito y evaluación</div><h2>¿Qué vamos a lograr hoy?</h2>
+<div class="grid2">
+<div class="card good"><h3>Competencia</h3><p>Resuelve problemas de forma, movimiento y localización.</p>
+<ul><li>Modela objetos con formas geométricas.</li><li>Comunica su comprensión sobre formas y relaciones geométricas.</li><li>Argumenta afirmaciones sobre relaciones geométricas.</li></ul></div>
+<div class="card acc"><h3>Evidencia</h3><p>Una figura geométrica armada con origami, con las caras, aristas y vértices identificados y la relación entre ellos verificada.</p>
+<p class="small muted">Enfoque transversal: trabajo en equipo, respeto y acuerdos durante la construcción.</p></div>
+</div>`},
+
+{m:"inicio",h:`<div class="tag">Inicio · 10 min</div><h2>Motivación: el reto del origami</h2>
+<div class="card warn"><p>Cada estudiante recibe una hoja de papel bond. En <b>4 minutos</b>, debe doblarla para formar cualquier figura, cuerpo o forma que desee.</p>
+<p>🏆 Los 3 primeros en terminar ganan el juego.</p></div>
+<p class="muted">Normas: levantar la mano antes de hablar · cuidar el material · respetarnos entre todos.</p>`},
+
+{m:"inicio",h:`<div class="tag">Inicio · Saberes previos</div><h2>Desdoblemos la hoja…</h2>
+<div class="grid2">
+<div class="card"><svg viewBox="0 0 200 140" width="100%"><rect x="5" y="5" width="190" height="130" fill="none" stroke="#999"/>
+<line x1="40" y1="5" x2="160" y2="135" stroke="var(--acc)" stroke-width="2"/>
+<line x1="160" y1="5" x2="40" y2="135" stroke="var(--acc)" stroke-width="2"/>
+<line x1="100" y1="5" x2="100" y2="135" stroke="var(--acc2)" stroke-width="2"/>
+<line x1="5" y1="70" x2="195" y2="70" stroke="var(--acc2)" stroke-width="2"/></svg>
+<p class="small muted">Marcas de doblez = figuras planas</p></div>
+<div><ul class="small">
+<li>¿Qué figuras geométricas reconoces en las marcas?</li>
+<li>¿Puedes clasificarlas? ¿Qué relación hay entre ellas?</li>
+<li>¿Cuántos lados y vértices tiene cada una?</li>
+<li>¿Qué ángulos observas en los dobleces?</li>
+<li>¿Hay líneas paralelas o perpendiculares? ¿Segmentos que se cruzan?</li>
+</ul></div></div>`},
+
+{m:"inicio",h:`<div class="tag">Inicio · Puente al problema</div><h2>De la hoja plana… a un cuerpo</h2>
+<div class="card acc"><p>"Hasta ahora reconocimos figuras sobre una superficie plana. Pero, ¿qué sucede cuando doblamos la hoja y esas figuras dejan de estar en un mismo plano para formar un cuerpo que ocupa espacio?"</p></div>
+<ul><li>¿Seguimos encontrando los mismos elementos?</li><li>¿Cómo llamarías a cada superficie de ese cuerpo?</li><li>¿Qué pasa en las líneas donde se juntan dos superficies? ¿Y en los puntos donde se juntan varias líneas?</li></ul>
+<div class="card warn"><b>Reto:</b> si construimos distintos cuerpos con una hoja, ¿existirá una relación entre la cantidad de superficies, líneas de encuentro y puntos de encuentro?</div>`},
+
+{m:"desarrollo",h:`<div class="tag">Desarrollo · Situación problemática</div><h2>"Construimos, contamos y descubrimos"</h2>
+<p>En grupos, construyan con origami un cuerpo que cumpla:</p>
+<ul><li>Debe quedar <b>cerrado</b>.</li><li>Formado solo por <b>superficies planas</b>.</li><li>Las superficies se encuentran formando un cuerpo.</li><li>Al terminar, observen cuántos elementos posee.</li></ul>
+<p class="muted small">Preguntas de familiarización: ¿qué debemos construir? ¿cómo logramos que quede cerrado? ¿qué formas planas usaremos?</p>`},
+
+{m:"desarrollo",h:`<div class="tag">Desarrollo · Tabla de observación</div><h2>Contemos los elementos de cada cuerpo</h2>
+<p class="small">Cada grupo registra: superficies (caras), líneas de unión (aristas) y puntos de encuentro (vértices).</p>
+<table class="t"><tr><th>Grupo</th><th>Caras (C)</th><th>Vértices (V)</th><th>Aristas (A)</th><th>C+V</th><th>A+2</th></tr>
+<tr><td>1 (tetraedro)</td><td>4</td><td>4</td><td>6</td><td>8</td><td>8</td></tr>
+<tr><td>2 (cubo)</td><td>6</td><td>8</td><td>12</td><td>14</td><td>14</td></tr>
+<tr><td>3 (pirámide cuadrada)</td><td>5</td><td>5</td><td>8</td><td>10</td><td>10</td></tr>
+<tr><td>4 (octaedro)</td><td>8</td><td>6</td><td>12</td><td>14</td><td>14</td></tr>
+<tr><td>5 (prisma triangular)</td><td>5</td><td>6</td><td>9</td><td>11</td><td>11</td></tr></table>
+<p class="muted small">¿Qué pasa si sumamos caras + vértices, y lo comparamos con las aristas?</p>`},
+
+{m:"desarrollo",h:`<div class="tag">Desarrollo · Comprobando el patrón</div><h2>Verificador: ¿se cumple la relación?</h2>
+<div class="card acc"><label>Caras (C): <input type="number" id="c1" value="6" min="0"></label>
+<label style="margin-left:.6em">Vértices (V): <input type="number" id="v1" value="8" min="0"></label>
+<label style="margin-left:.6em">Aristas (A): <input type="number" id="a1" value="12" min="0"></label>
+<button class="btn" onclick="chk()" style="margin-left:.6em">Comprobar</button>
+<p id="res" style="margin-top:.5em;font-weight:700"></p></div>
+<p>Prueba con tus propios datos del cuerpo que construyó tu grupo. ¿La relación se cumple siempre?</p>`},
+
+{m:"desarrollo",h:`<div class="tag">Desarrollo · Formalización</div><h2>Elementos de un poliedro</h2>
+<div class="grid2">
+<div><svg viewBox="0 0 220 180" width="100%">
+<polygon points="40,130 40,50 90,30 90,110" fill="#cfe3ff" stroke="var(--ink)" stroke-width="2"/>
+<polygon points="90,30 160,50 160,130 90,110" fill="#e3f5ec" stroke="var(--ink)" stroke-width="2"/>
+<polygon points="40,130 90,110 160,130 110,150" fill="#fde9d9" stroke="var(--ink)" stroke-width="2"/>
+<circle cx="90" cy="30" r="3.5" fill="var(--warn)"/><circle cx="40" cy="50" r="3.5" fill="var(--warn)"/>
+<circle cx="160" cy="50" r="3.5" fill="var(--warn)"/><circle cx="40" cy="130" r="3.5" fill="var(--warn)"/>
+<circle cx="160" cy="130" r="3.5" fill="var(--warn)"/><circle cx="90" cy="110" r="3.5" fill="var(--warn)"/>
+<circle cx="110" cy="150" r="3.5" fill="var(--warn)"/></svg></div>
+<div>
+<p><b>Cara:</b> cada superficie plana que delimita el poliedro.</p>
+<p><b>Arista:</b> segmento donde se encuentran dos caras.</p>
+<p><b>Vértice:</b> punto donde se encuentran tres o más aristas.</p>
+<p class="muted small">Identifica estos tres elementos en el cuerpo que construyó tu grupo.</p></div></div>`},
+
+{m:"desarrollo",h:`<div class="tag">Desarrollo · Relación de Euler</div><h2>La fórmula que descubrimos</h2>
+<div class="card good" style="text-align:center"><span class="formula">C + V = A + 2</span></div>
+<p>Sin volver a contar todos los elementos, usa la relación de Euler para comprobar el cuerpo de tu grupo: si conoces dos valores, despeja el tercero.</p>
+<div class="card">
+<label>Conozco C = <input type="number" id="c2" value="5"></label>
+<label style="margin-left:.6em">y V = <input type="number" id="v2" value="6"></label>
+<button class="btn" onclick="solveA()" style="margin-left:.6em">Calcular A</button>
+<p id="res2" style="font-weight:700;margin-top:.4em"></p></div>`},
+
+{m:"cierre",h:`<div class="tag">Cierre · 10 min</div><h2>Reflexionamos</h2>
+<div class="grid2">
+<div><h3>Sobre lo aprendido</h3><ul class="small"><li>¿Qué diferencia hay entre una figura plana y un cuerpo geométrico?</li><li>¿Qué son caras, aristas y vértices?</li><li>¿Qué relación descubrimos entre ellos?</li></ul>
+<h3>Sobre el proceso</h3><ul class="small"><li>¿Cómo nos ayudó el origami a descubrirlo?</li><li>¿Cómo llegamos a C+V=A+2 sin que el docente nos la diera?</li></ul></div>
+<div><h3>Sobre las dificultades</h3><ul class="small"><li>¿Qué fue lo más difícil al construir el cuerpo?</li><li>¿Costó diferenciar cara, arista y vértice?</li></ul>
+<h3>Sobre la utilidad</h3><ul class="small"><li>Ante un cuerpo desconocido, ¿cómo lo analizarías?</li><li>¿Dónde vemos caras, aristas y vértices en la vida diaria?</li></ul></div></div>
+<div class="card acc" style="margin-top:.4em"><p>"Hoy comenzamos con una simple hoja de papel y, mediante dobleces, construimos cuerpos y descubrimos una relación matemática. ¿Qué nos demuestra esto sobre cómo podemos aprender geometría?"</p></div>`}
+];
+
+let i=0;
+const deck=document.getElementById('deck'),menu=document.getElementById('menu');
+slides.forEach((s,idx)=>{
+  const d=document.createElement('div');d.className='slide';d.dataset.m=s.m;d.innerHTML=s.h;deck.appendChild(d);
+  const a=document.createElement('a');a.href='#';a.textContent=(idx+1)+'. '+s.h.match(/<h[12][^>]*>(.*?)<\/h[12]>/s)[1].replace(/<[^>]+>/g,'').slice(0,40);
+  a.onclick=e=>{e.preventDefault();go(idx);menu.classList.remove('open')};
+  menu.appendChild(a);
+});
+function go(n){
+  n=Math.max(0,Math.min(slides.length-1,n));i=n;
+  document.querySelectorAll('.slide').forEach((s,idx)=>s.classList.toggle('active',idx===i));
+  document.querySelectorAll('#menu a').forEach((a,idx)=>a.classList.toggle('cur',idx===i));
+  document.getElementById('ttl').textContent=(i+1)+' / '+slides.length;
+  document.getElementById('prog').style.width=((i+1)/slides.length*100)+'%';
+}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(i+1);if(e.key==='ArrowLeft')go(i-1)});
+function chk(){
+  const c=+document.getElementById('c1').value,v=+document.getElementById('v1').value,a=+document.getElementById('a1').value;
+  const r=document.getElementById('res');
+  if(c+v===a+2){r.innerHTML='<span class="ok">✔ Se cumple: C+V = A+2 ('+(c+v)+' = '+(a+2)+')</span>';}
+  else{r.innerHTML='<span class="no">✘ No coincide: C+V='+(c+v)+' pero A+2='+(a+2)+'. Revisa el conteo.</span>';}
+}
+function solveA(){
+  const c=+document.getElementById('c2').value,v=+document.getElementById('v2').value;
+  document.getElementById('res2').textContent='A = C + V − 2 = '+(c+v-2);
+}
+go(0);
+</script>
+</body></html>
